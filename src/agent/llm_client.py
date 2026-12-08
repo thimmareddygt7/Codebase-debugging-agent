@@ -7,6 +7,7 @@ lazily so this module imports without them installed.
 """
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol
 
@@ -17,6 +18,24 @@ logger = logging.getLogger(__name__)
 
 class LLMUnavailable(Exception):
     """No usable LLM is configured (missing key / provider)."""
+
+
+class ToolCallFormatError(Exception):
+    """Provider rejected the model's tool call syntax or schema (e.g. Groq tool_use_failed)."""
+
+
+def _is_tool_use_failed(exc: Exception) -> bool:
+    code = getattr(exc, "status_code", None)
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        if body["error"].get("code") == "tool_use_failed":
+            return True
+    return code == 400 and "tool_use_failed" in str(exc)
+
+
+def _is_transient_network_error(exc: Exception) -> bool:
+    name = type(exc).__name__
+    return name in {"APIConnectionError", "APITimeoutError", "ConnectError", "TimeoutException"}
 
 
 @dataclass
@@ -76,19 +95,32 @@ class GroqToolLLM:
 
     def chat(self, messages: List[dict], tools: List[dict], max_tokens: int) -> LLMReply:
         models = [self.model] + ([self.fallback_model] if self.fallback_model and self.fallback_model != self.model else [])
+        resp = None
         last_exc: Optional[Exception] = None
         for model in models:
-            try:
-                resp = self.client.chat.completions.create(
-                    model=model, messages=messages, tools=tools, tool_choice="auto",
-                    temperature=0.0, max_tokens=max_tokens,
-                )
+            attempts = 3
+            for attempt in range(attempts):
+                try:
+                    resp = self.client.chat.completions.create(
+                        model=model, messages=messages, tools=tools, tool_choice="auto",
+                        temperature=0.0, max_tokens=max_tokens,
+                    )
+                    break
+                except Exception as exc:  # rate limit, request too large, model retired, 5xx ...
+                    last_exc = exc
+                    if _is_transient_network_error(exc) and attempt < attempts - 1:
+                        delay = 1.5 * (attempt + 1)
+                        logger.warning("Transient %s on %s; retrying in %.1fs", type(exc).__name__, model, delay)
+                        time.sleep(delay)
+                        continue
+                    logger.warning("LLM call failed on %s (%s)%s", model, type(exc).__name__,
+                                   "; trying fallback model" if model != models[-1] else "")
+                    break
+            if resp is not None:
                 break
-            except Exception as exc:  # rate limit, request too large, model retired, 5xx ...
-                last_exc = exc
-                logger.warning("LLM call failed on %s (%s)%s", model, type(exc).__name__,
-                               "; trying fallback model" if model != models[-1] else "")
-        else:
+        if resp is None:
+            if last_exc is not None and _is_tool_use_failed(last_exc):
+                raise ToolCallFormatError(str(last_exc)) from last_exc
             raise last_exc  # type: ignore[misc]
 
         msg = resp.choices[0].message

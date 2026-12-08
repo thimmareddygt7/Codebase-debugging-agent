@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
 from src.agent.fix_tools import TOOL_SCHEMAS, FixToolbox
-from src.agent.llm_client import ToolCallingLLM, assistant_message
+from src.agent.llm_client import ToolCallFormatError, ToolCallingLLM, assistant_message
 from src.agent.workspace import DebugWorkspace, TestRun, WorkspaceError
 from src.config import settings
 from src.guardrails.prompt_injection import PromptInjectionGuardrail
@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 MAX_VERIFY_RETRIES = 2   # times we hand failing output back after a premature finish
 MAX_NUDGES = 2           # times we prompt a model that replied without calling a tool
+MAX_FORMAT_RETRIES = 3   # times we recover from provider tool-call schema errors
 KEEP_FULL_TOOL_RESULTS = 6
 
 SYSTEM_PROMPT = """You are an expert debugging agent working in a disposable copy of a code repository.
@@ -30,6 +31,7 @@ A test command currently FAILS. Find the root cause in the SOURCE code and fix i
 
 Rules:
 - Work like an engineer: read the failing output, locate the code (grep_code, read_file), form a hypothesis, then edit_file.
+- Call ONLY the 6 provided tools (list_files, grep_code, read_file, edit_file, run_tests, finish) with valid JSON object arguments (e.g. finish takes {"summary": "..."}).
 - After every edit, call run_tests. Never claim success without a passing run_tests.
 - Never edit test files or test configuration (such edits are rejected). Do not special-case test inputs; fix the real bug.
 - edit_file replaces one exact, unique snippet: copy it from read_file output, indentation included.
@@ -143,14 +145,32 @@ class FixLoop:
         ]
 
         final: Optional[TestRun] = None
-        verify_failures = nudges = 0
+        verify_failures = nudges = format_retries = 0
         timed_out = False
 
         for _ in range(max_steps):
             if time.time() - started > max_seconds:
                 timed_out = True
                 break
-            reply = self.llm.chat(_compact(messages), TOOL_SCHEMAS, self.max_tokens)
+            try:
+                reply = self.llm.chat(_compact(messages), TOOL_SCHEMAS, self.max_tokens)
+            except ToolCallFormatError as exc:
+                format_retries += 1
+                result.steps += 1
+                if format_retries > MAX_FORMAT_RETRIES:
+                    raise
+                logger.warning("Recovering from malformed tool call (%d/%d): %s",
+                               format_retries, MAX_FORMAT_RETRIES, str(exc)[:160])
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "Your previous tool call was rejected because its name or JSON arguments did not match the tool schema. "
+                        "Use ONLY these tools with a valid JSON object: "
+                        "list_files, grep_code(pattern), read_file(path), edit_file(path, old_str, new_str), "
+                        "run_tests(command?), finish(summary). Retry with a valid tool call."
+                    ),
+                })
+                continue
             result.steps += 1
             result.prompt_tokens += reply.prompt_tokens
             result.completion_tokens += reply.completion_tokens

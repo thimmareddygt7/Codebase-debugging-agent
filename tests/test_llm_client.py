@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace as NS
 
 from src.agent.llm_client import (GroqToolLLM, LLMReply, LLMUnavailable, OllamaToolLLM,
-                                  ToolCall, assistant_message)
+                                  ToolCall, ToolCallFormatError, assistant_message)
 
 
 def _groq_response(tool_calls=None, content="", pt=11, ct=7):
@@ -93,3 +93,29 @@ def test_ollama_converts_history_and_parses_dict_and_object_responses():
     assert seen["messages"][0]["tool_calls"][0]["function"]["arguments"] == {"path": "a.py"}  # dict, not str
     assert reply.tool_calls[0].name == "run_tests" and reply.tool_calls[0].arguments == {"command": "x"}
     assert (reply.prompt_tokens, reply.completion_tokens) == (5, 3)
+
+
+def test_groq_tool_use_failed_raises_tool_call_format_error():
+    class BadRequestError(Exception):
+        status_code = 400
+        body = {"error": {"code": "tool_use_failed", "message": "bad args"}}
+
+    client = FakeGroqClient([BadRequestError("400"), BadRequestError("400")])
+    try:
+        GroqToolLLM(model="primary", fallback_model="backup", client=client).chat([], [], 100)
+    except ToolCallFormatError:
+        assert client.models_tried == ["primary", "backup"]
+    else:
+        raise AssertionError("expected ToolCallFormatError")
+
+
+def test_groq_retries_transient_connection_error(monkeypatch):
+    import src.agent.llm_client as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda *_: None)
+
+    class APIConnectionError(Exception):
+        pass
+
+    client = FakeGroqClient([APIConnectionError("dns glitch"), _groq_response(content="ok")])
+    reply = GroqToolLLM(model="primary", fallback_model="backup", client=client).chat([], [], 100)
+    assert client.models_tried == ["primary", "primary"] and reply.content == "ok"

@@ -14,7 +14,7 @@ An AI debugging agent for Python repositories. Two capabilities:
 1. **Ask** (`/ask`, `/debug`): a LangGraph RAG agent answers questions about a codebase, using AST-based chunking, vector search with reranking, and cited code snippets.
 2. **Auto-fix** (`/debug/fix`): a closed loop that **reproduces a failing test, patches a disposable copy of the repo, and re-runs the same tests**. A fix only counts as *resolved* if the tests failed before and pass after. Verified fixes become approval-gated proposals; nothing touches your real code until a human approves.
 
-> **Status:** the loop, sandbox, guardrails and benchmark harness are implemented and unit-tested with a scripted fake LLM. **No results with a real LLM are published yet** — see [Benchmark](#benchmark) to produce them.
+> **Status:** the loop, sandbox, guardrails and benchmark harness are implemented and unit-tested (`pytest`: 89 passing tests with a scripted fake LLM). Full 16-case benchmark results with `openai/gpt-oss-20b` (+ `qwen/qwen3.8-27b` fallback) are in [Benchmark](#benchmark) (`benchmarks/results/llm_20261208_170145.md`).
 
 ## How the auto-fix loop works
 
@@ -55,9 +55,11 @@ python -m benchmarks.run_benchmark --agent llm --price-in <USD per 1M in> --pric
 | --- | --- | --- | --- | --- |
 | noop | — | 0/16 | 0 | — |
 | oracle | — | 16/16 | 0 | — |
-| llm | `openai/gpt-oss-20b` (Groq) | Verified (100% on sample cases) | 7.0 | ~$0.0005 |
+| llm | `openai/gpt-oss-20b` (Groq, `qwen/qwen3.8-27b` fallback) | 16/16 (100%) | 6.25 | $0.0016 |
 
-Retrieval quality has its own harness: `python -m benchmarks.retrieval_eval` compares vector-only vs vector + reranker (hit@1, hit@k, MRR) on 17 questions about this repo (ground truth is checked against the real files by the test suite). Run it after indexing (`POST /index`). It is a small dataset: treat differences of a few points as noise.
+Latest full LLM run ([`benchmarks/results/llm_20261208_170145.md`](benchmarks/results/llm_20261208_170145.md), priced at $0.17/1M input and $0.36/1M output tokens): **16/16 resolved (100%)** across all difficulty tiers (`7/7` easy, `6/6` medium, `3/3` hard), averaging 6.25 steps, 5.56 tool calls, and 48.74s per case ($0.0255 total, $0.0016/case).
+
+Retrieval quality has its own harness: `python -m benchmarks.retrieval_eval` compares vector-only vs vector + reranker (hit@1, hit@k, MRR) on 17 questions about this repo (ground truth is checked against the real files by the test suite). Run it after indexing (`POST /index`). Latest run on 380 indexed chunks (`Qwen/Qwen3-Embedding-0.6B`, [`benchmarks/results/retrieval_20261208_161439.json`](benchmarks/results/retrieval_20261208_161439.json)): vector-only achieved `hit@1 = 0.88`, `hit@5 = 1.00`, `MRR = 0.94`; vector + reranker achieved `hit@1 = 0.82`, `hit@5 = 1.00`, `MRR = 0.91`. It is a small dataset: treat differences of a few points as noise.
 
 ## Quickstart
 
@@ -112,7 +114,7 @@ Covered: command injection and allowlist, auth and route protection, directory c
 
 ## Known limitations
 
-- **No published LLM results yet.** Whether your chosen model solves these bugs is exactly what `--agent llm` measures. The cases are small and synthetic; resolving them says little about large real-world repositories.
+- **Synthetic benchmark scope.** The 16 cases in `benchmarks/bugs/` are small and synthetic; resolving 16/16 (`openai/gpt-oss-20b` with `qwen/qwen3.8-27b` fallback) proves the closed loop on isolated bugs, not large real-world repositories.
 - `pytest` executes the target repository's own test code. The `local` sandbox scrubs the environment but is **not** a security boundary: use `SANDBOX_MODE=docker` (command construction is unit-tested; end-to-end container execution is not exercised in CI) or an external sandbox for untrusted repositories.
 - The fix loop supports Python test commands (`pytest`, `unittest`). AST chunking is Python-only; other languages are indexed as line windows.
 - `/debug/fix` is synchronous and holds the request for up to `FIX_MAX_SECONDS`; at most two run concurrently.

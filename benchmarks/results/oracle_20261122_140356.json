@@ -1,0 +1,330 @@
+{
+  "meta": {
+    "agent": "oracle",
+    "model": null,
+    "max_steps": null,
+    "timestamp": "2026-11-22 08:33",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0"
+  },
+  "summary": {
+    "cases": 16,
+    "resolved": 16,
+    "resolve_rate": 1.0,
+    "mean_steps": 0.0,
+    "mean_tool_calls": 0.0,
+    "mean_duration_s": 0.45,
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "by_category": {
+      "accumulation": "1/1",
+      "arithmetic": "1/1",
+      "boundary": "1/1",
+      "cross-file": "1/1",
+      "domain-logic": "1/1",
+      "edge-case": "1/1",
+      "error-handling": "1/1",
+      "mutation": "1/1",
+      "off-by-one": "3/3",
+      "sorting": "1/1",
+      "state-leak": "2/2",
+      "string-handling": "1/1",
+      "type-confusion": "1/1"
+    },
+    "by_difficulty": {
+      "easy": "7/7",
+      "hard": "3/3",
+      "medium": "6/6"
+    }
+  },
+  "records": [
+    {
+      "id": "cache_key_collision",
+      "category": "cross-file",
+      "difficulty": "hard",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.54,
+      "changed_files": [
+        "app/cache.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "free_shipping_boundary",
+      "category": "boundary",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.49,
+      "changed_files": [
+        "shop/shipping.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "integer_division_percentage",
+      "category": "arithmetic",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.5,
+      "changed_files": [
+        "reports/progress.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "leaderboard_sort_order",
+      "category": "sorting",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.51,
+      "changed_files": [
+        "game/leaderboard.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "leap_year_rule",
+      "category": "domain-logic",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.46,
+      "changed_files": [
+        "calendarx/dates.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "mean_of_empty_list",
+      "category": "edge-case",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.45,
+      "changed_files": [
+        "stats/summary.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "mutable_default_argument",
+      "category": "state-leak",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.43,
+      "changed_files": [
+        "tagging/tags.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "order_total_overwrites",
+      "category": "accumulation",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.46,
+      "changed_files": [
+        "shop/orders.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "pagination_off_by_one",
+      "category": "off-by-one",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.42,
+      "changed_files": [
+        "shop/pagination.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "palindrome_normalization",
+      "category": "string-handling",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.43,
+      "changed_files": [
+        "textutils/checks.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "rate_limiter_allows_one_extra",
+      "category": "off-by-one",
+      "difficulty": "hard",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.44,
+      "changed_files": [
+        "gateway/limiter.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "remove_while_iterating",
+      "category": "mutation",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.42,
+      "changed_files": [
+        "auth/sessions.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "shallow_copy_config",
+      "category": "state-leak",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.44,
+      "changed_files": [
+        "service/config.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "sum_range_exclusive_end",
+      "category": "off-by-one",
+      "difficulty": "easy",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.42,
+      "changed_files": [
+        "mathlib/series.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "swallowed_validation_error",
+      "category": "error-handling",
+      "difficulty": "medium",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.42,
+      "changed_files": [
+        "orders/parsing.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    },
+    {
+      "id": "version_string_comparison",
+      "category": "type-confusion",
+      "difficulty": "hard",
+      "status": "resolved",
+      "resolved": true,
+      "steps": 0,
+      "tool_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "duration_s": 0.41,
+      "changed_files": [
+        "updater/versions.py"
+      ],
+      "diff_chars": 0,
+      "error": null,
+      "transcript": []
+    }
+  ]
+}

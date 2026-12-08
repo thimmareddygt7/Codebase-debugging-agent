@@ -1,0 +1,17 @@
+{
+  "k": 5,
+  "results": {
+    "vector only": {
+      "questions": 17,
+      "hit@1": 0.8824,
+      "hit@5": 1.0,
+      "mrr": 0.9412
+    },
+    "vector + reranker": {
+      "questions": 17,
+      "hit@1": 0.8235,
+      "hit@5": 1.0,
+      "mrr": 0.9118
+    }
+  }
+}

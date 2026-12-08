@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from src.agent.fix_loop import FixLoop, _compact
-from src.agent.llm_client import LLMReply, ToolCall
+from src.agent.llm_client import LLMReply, ToolCall, ToolCallFormatError
 
 CASES = Path(__file__).resolve().parent.parent / "benchmarks" / "bugs"
 CMD = "python -m unittest discover -s tests"
@@ -170,3 +170,27 @@ def test_old_tool_results_are_compacted_but_recent_ones_kept():
     out = _compact(msgs)
     assert all(len(m["content"]) < 400 for m in out[1:5])
     assert all(len(m["content"]) == 1000 for m in out[-6:])
+
+
+def test_tool_call_format_error_triggers_recovery_instead_of_crashing():
+    replies = [
+        reply(FIX),
+        ToolCallFormatError("tool_use_failed"),
+        reply(call("finish", summary="Fixed 1-indexed pagination offset.")),
+    ]
+
+    class FlakyToolLLM:
+        def __init__(self):
+            self.seen = []
+
+        def chat(self, messages, tools, max_tokens):
+            self.seen.append(list(messages))
+            nxt = replies.pop(0)
+            if isinstance(nxt, Exception):
+                raise nxt
+            return nxt
+
+    llm = FlakyToolLLM()
+    res = FixLoop(llm).run(str(PAGINATION), PROBLEM, CMD)
+    assert res.resolved and res.status == "resolved"
+    assert any("did not match the tool schema" in m["content"] for m in llm.seen[-1] if m["role"] == "user")
