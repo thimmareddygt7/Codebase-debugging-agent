@@ -31,7 +31,7 @@ class Settings:
     CORS_ALLOW_ORIGINS: str = os.getenv("CORS_ALLOW_ORIGINS", "http://localhost:3000,http://localhost:8000")
 
     # --- Retrieval ---
-    ENABLE_RERANKER: bool = os.getenv("ENABLE_RERANKER", "true").lower() in ("true", "1")
+    ENABLE_RERANKER: bool = os.getenv("ENABLE_RERANKER", "false").lower() in ("true", "1")
     RERANK_OVERSAMPLE: int = int(os.getenv("RERANK_OVERSAMPLE", "3"))
 
     # --- Q&A agent limits (raise on paid tiers / larger context models) ---

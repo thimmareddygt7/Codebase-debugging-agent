@@ -14,7 +14,7 @@ An AI debugging agent for Python repositories. Two capabilities:
 1. **Ask** (`/ask`, `/debug`): a LangGraph RAG agent answers questions about a codebase, using AST-based chunking, vector search with reranking, and cited code snippets.
 2. **Auto-fix** (`/debug/fix`): a closed loop that **reproduces a failing test, patches a disposable copy of the repo, and re-runs the same tests**. A fix only counts as *resolved* if the tests failed before and pass after. Verified fixes become approval-gated proposals; nothing touches your real code until a human approves.
 
-> **Status:** the loop, sandbox, guardrails and benchmark harness are implemented and unit-tested (`pytest`: 89 passing tests with a scripted fake LLM). Full 16-case benchmark results with `openai/gpt-oss-20b` (+ `qwen/qwen3.8-27b` fallback) are in [Benchmark](#benchmark) (`benchmarks/results/llm_20261208_170145.md`).
+> **Status:** the loop, sandbox, guardrails and benchmark harness are implemented and unit-tested (`pytest`: 92 passing tests with a scripted fake LLM). Across 3 full 16-case benchmark runs with `openai/gpt-oss-20b` (+ `qwen/qwen3.8-27b` fallback), the agent resolved **16/16 in 3 of 3 runs** — see [Benchmark](#benchmark).
 
 ## How the auto-fix loop works
 
@@ -55,13 +55,16 @@ python -m benchmarks.run_benchmark --agent llm --price-in <USD per 1M in> --pric
 | --- | --- | --- | --- | --- |
 | noop | — | 0/16 | 0 | — |
 | oracle | — | 16/16 | 0 | — |
-| llm | `openai/gpt-oss-20b` (Groq, `qwen/qwen3.8-27b` fallback) | 16/16 (100%) | 6.25 | $0.0016 |
+| llm | `openai/gpt-oss-20b` (Groq, `qwen/qwen3.8-27b` fallback) | 16/16 in 3 of 3 runs (100%) | 5.94–7.12 | $0.0015–$0.0018 |
 
-Latest full LLM run ([`benchmarks/results/llm_20261208_170145.md`](benchmarks/results/llm_20261208_170145.md), priced at $0.17/1M input and $0.36/1M output tokens): **16/16 resolved (100%)** across all difficulty tiers (`7/7` easy, `6/6` medium, `3/3` hard), averaging 6.25 steps, 5.56 tool calls, and 48.74s per case ($0.0255 total, $0.0016/case).
+Repeated full LLM runs (priced at Groq's $0.17/1M input and $0.36/1M output tokens) — **16/16 resolved (100%) in 3 of 3 consecutive runs** (`7/7` easy, `6/6` medium, `3/3` hard):
+- Run 1 ([`llm_20261208_170145.md`](benchmarks/results/llm_20261208_170145.md)): 16/16, 6.25 mean steps, 48.74s/case, $0.0255 total ($0.0016/resolved)
+- Run 2 ([`llm_20261209_171549.md`](benchmarks/results/llm_20261209_171549.md)): 16/16, 7.12 mean steps, 54.49s/case, $0.0292 total ($0.0018/resolved)
+- Run 3 ([`llm_20261209_172556.md`](benchmarks/results/llm_20261209_172556.md)): 16/16, 5.94 mean steps, 36.95s/case, $0.0235 total ($0.0015/resolved)
 
-**Run history (be upfront about it):** the first full run scored **9/16 (56%)** ([`llm_20261208_163733.md`](benchmarks/results/llm_20261208_163733.md)). None of the 7 failures were wrong fixes: they were infrastructure errors (3 connection errors and 4 provider-rejected tool calls, where the model named a tool that does not exist or sent invalid arguments). After adding connection retries and malformed-tool-call recovery (`src/agent/llm_client.py`, `fix_loop.py`), the next run scored 16/16. Each configuration was run once, and results can vary between runs.
+**Run history (be upfront about it):** before the retry/recovery fix, the initial full run scored **9/16 (56%)** ([`llm_20261208_163733.md`](benchmarks/results/llm_20261208_163733.md)). None of the 7 failures were wrong fixes: they were infrastructure errors (3 connection errors and 4 provider-rejected tool calls, where the model named a tool that does not exist or sent invalid arguments). After adding connection retries and malformed-tool-call recovery (`src/agent/llm_client.py`, `fix_loop.py`), all 3 subsequent runs resolved 16/16.
 
-Retrieval quality has its own harness: `python -m benchmarks.retrieval_eval` compares vector-only vs vector + reranker (hit@1, hit@k, MRR) on 17 questions about this repo (ground truth is checked against the real files by the test suite). Run it after indexing (`POST /index`). Latest run on 380 indexed chunks (`Qwen/Qwen3-Embedding-0.6B`, [`benchmarks/results/retrieval_20261208_161439.json`](benchmarks/results/retrieval_20261208_161439.json)): vector-only achieved `hit@1 = 0.88`, `hit@5 = 1.00`, `MRR = 0.94`; vector + reranker achieved `hit@1 = 0.82`, `hit@5 = 1.00`, `MRR = 0.91`. So on this set the reranker gave **no gain** (one question moved out of first place), and vector search alone already finds the right file in the top 5 every time. It is a small dataset: treat differences of a few points as noise.
+Retrieval quality has its own harness: `python -m benchmarks.retrieval_eval` compares vector-only vs vector + reranker (hit@1, hit@k, MRR) on 17 questions about this repo (ground truth is checked against the real files by the test suite). Run it after indexing (`POST /index`). Latest run on 380 indexed chunks (`Qwen/Qwen3-Embedding-0.6B`, [`benchmarks/results/retrieval_20261208_161439.json`](benchmarks/results/retrieval_20261208_161439.json)): vector-only achieved `hit@1 = 0.88`, `hit@5 = 1.00`, `MRR = 0.94`; vector + reranker achieved `hit@1 = 0.82`, `hit@5 = 1.00`, `MRR = 0.91`. Because the reranker gave **no gain** on this set (one question moved out of first place) while vector search alone already found the right file in the top 5 every time, **`ENABLE_RERANKER` defaults to `false`** (set `ENABLE_RERANKER=true` in `.env` to turn it back on). It is a small dataset: treat differences of a few points as noise.
 
 ## Quickstart
 
