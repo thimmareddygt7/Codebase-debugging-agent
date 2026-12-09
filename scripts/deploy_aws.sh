@@ -60,7 +60,8 @@ PORT=8000
 VECTOR_STORE_DIR=vector_store
 SESSION_DB_PATH=data/sessions.db
 AGENT_API_KEYS=${RANDOM_API_KEY}
-ENABLE_COMMAND_EXECUTION=true
+# OFF on a public server. Set to true only for private auto-fix demos, then recreate the container.
+ENABLE_COMMAND_EXECUTION=false
 ALLOW_INSECURE_NO_AUTH=false
 EOF
     echo "    [OK] .env file created."

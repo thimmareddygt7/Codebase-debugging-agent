@@ -1,0 +1,7 @@
+# Keep line endings consistent across Windows and Linux
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.md text eol=lf
